@@ -1,0 +1,67 @@
+name: Build Locket DualCam
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Tai repository
+        uses: actions/checkout@v4
+
+      - name: Kiem tra file ZIP
+        run: |
+          set -e
+          test -f LocketDualCamTweak-source.zip
+          unzip -l LocketDualCamTweak-source.zip
+
+      - name: Giai nen source
+        run: |
+          set -e
+          mkdir -p source
+          unzip -q LocketDualCamTweak-source.zip -d source
+          test -f source/LocketDualCamTweak/Makefile
+          test -f source/LocketDualCamTweak/Tweak.xm
+
+      - name: Cai Theos
+        run: |
+          set -e
+          git clone --recursive --depth=1 \
+            https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Cai iOS SDK
+        run: |
+          set -e
+          git clone --depth=1 \
+            https://github.com/theos/sdks.git "$HOME/theos/sdks"
+
+      - name: Cai cong cu dong goi
+        run: |
+          brew install ldid dpkg
+
+      - name: Build tweak
+        run: |
+          set -e
+          cd source/LocketDualCamTweak
+          make clean || true
+          make package FINALPACKAGE=1
+
+      - name: Dong goi artifact
+        run: |
+          set -e
+          mkdir -p output
+          cp source/LocketDualCamTweak/packages/*.deb output/
+          cp LocketDualCamTweak-source.zip output/
+
+      - name: Tai ket qua
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocketDualCam-build
+          path: output/*
