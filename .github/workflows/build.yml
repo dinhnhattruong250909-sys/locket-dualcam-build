@@ -3,72 +3,49 @@ name: Build Locket DualCam
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Tai repository
+      - name: Tải repository
         uses: actions/checkout@v4
 
-      - name: Kiem tra file ZIP
+      - name: Giải nén source
         run: |
           set -e
           test -f LocketDualCamTweak-source.zip
-          unzip -l LocketDualCamTweak-source.zip
-
-      - name: Giai nen source
-        run: |
-          set -e
           mkdir -p source
           unzip -q LocketDualCamTweak-source.zip -d source
           test -f source/LocketDualCamTweak/Makefile
           test -f source/LocketDualCamTweak/Tweak.xm
 
-      - name: Cai Theos
-        run: |
-          set -e
-          git clone --recursive --depth=1 \
-            https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-
-      - name: Cai iOS SDK
-        run: |
-          set -e
-          git clone --depth=1 \
-            https://github.com/theos/sdks.git "$HOME/theos/sdks"
-
-      - name: Cai cong cu
+      - name: Cài công cụ
         run: |
           sudo apt-get update
           sudo apt-get install -y clang make perl git unzip zip dpkg-dev
 
-      - name: Cai ldid
+      - name: Cài Theos
         run: |
-          wget -q https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64.tar.gz
-          tar -xzf ldid_linux_x86_64.tar.gz
-          sudo install -m 755 ldid /usr/local/bin/ldid
+          git clone --recursive --depth=1 \
+            https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Cài iOS SDK
+        run: |
+          git clone --depth=1 \
+            https://github.com/theos/sdks.git "$RUNNER_TEMP/theos-sdks"
+          cp -R "$RUNNER_TEMP/theos-sdks/." "$HOME/theos/sdks/"
 
       - name: Build tweak
         run: |
-          set -e
           cd source/LocketDualCamTweak
-          make clean || true
           make package FINALPACKAGE=1
 
-      - name: Dong goi artifact
-        run: |
-          set -e
-          mkdir -p output
-          cp source/LocketDualCamTweak/packages/*.deb output/
-          cp LocketDualCamTweak-source.zip output/
-
-      - name: Tai artifact
+      - name: Tải kết quả
         uses: actions/upload-artifact@v4
         with:
           name: LocketDualCam-build
-          path: output/*
+          path: source/LocketDualCamTweak/packages/*.deb
