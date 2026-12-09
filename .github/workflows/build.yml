@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
 
     steps:
       - name: Tai repository
@@ -42,9 +42,16 @@ jobs:
           git clone --depth=1 \
             https://github.com/theos/sdks.git "$HOME/theos/sdks"
 
-      - name: Cai cong cu dong goi
+      - name: Cai cong cu
         run: |
-          brew install ldid dpkg
+          sudo apt-get update
+          sudo apt-get install -y clang make perl git unzip zip dpkg-dev
+
+      - name: Cai ldid
+        run: |
+          wget -q https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64.tar.gz
+          tar -xzf ldid_linux_x86_64.tar.gz
+          sudo install -m 755 ldid /usr/local/bin/ldid
 
       - name: Build tweak
         run: |
@@ -60,7 +67,7 @@ jobs:
           cp source/LocketDualCamTweak/packages/*.deb output/
           cp LocketDualCamTweak-source.zip output/
 
-      - name: Tai ket qua
+      - name: Tai artifact
         uses: actions/upload-artifact@v4
         with:
           name: LocketDualCam-build
