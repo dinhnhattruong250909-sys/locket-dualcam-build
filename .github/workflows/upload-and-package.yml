@@ -1,0 +1,28 @@
+name: Package unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Giai nen bo dong goi
+        run: |
+          mkdir -p work
+          unzip -q Locket_DualCam_GitHub_package.zip -d work
+
+      - name: Tao IPA
+        working-directory: work
+        run: python3 build_ipa_github.py
+
+      - name: Tai IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Locket-DualCam-unsigned-IPA
+          path: work/Locket_DualCam_unsigned.ipa
+          retention-days: 7
