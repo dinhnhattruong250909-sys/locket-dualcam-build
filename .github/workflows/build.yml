@@ -3,11 +3,11 @@ name: Build Locket DualCam
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-14
 
     steps:
       - name: Tải repository
@@ -15,29 +15,18 @@ jobs:
 
       - name: Giải nén source
         run: |
-          set -e
-          test -f LocketDualCamTweak-source.zip
-          mkdir -p source
           unzip -q LocketDualCamTweak-source.zip -d source
           test -f source/LocketDualCamTweak/Makefile
-          test -f source/LocketDualCamTweak/Tweak.xm
 
-      - name: Cài công cụ
+      - name: Cài Theos và SDK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang make perl git unzip zip dpkg-dev
-
-      - name: Cài Theos
-        run: |
-          git clone --recursive --depth=1 \
-            https://github.com/theos/theos.git "$HOME/theos"
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth=1 https://github.com/theos/sdks.git "$RUNNER_TEMP/theos-sdks"
+          cp -R "$RUNNER_TEMP/theos-sdks/." "$HOME/theos/sdks/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
-      - name: Cài iOS SDK
-        run: |
-          git clone --depth=1 \
-            https://github.com/theos/sdks.git "$RUNNER_TEMP/theos-sdks"
-          cp -R "$RUNNER_TEMP/theos-sdks/." "$HOME/theos/sdks/"
+      - name: Cài công cụ đóng gói
+        run: brew install ldid dpkg
 
       - name: Build tweak
         run: |
