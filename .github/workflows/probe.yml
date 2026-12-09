@@ -1,0 +1,37 @@
+name: Build camera probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Tải repository
+        uses: actions/checkout@v4
+
+      - name: Giải nén source
+        run: |
+          unzip -q LocketDualCamProbe-source.zip -d source
+          test -f source/LocketDualCamProbe/Makefile
+          test -f source/LocketDualCamProbe/Probe.mm
+
+      - name: Cài Theos và công cụ
+        run: |
+          git clone --recursive --depth=1 \
+            https://github.com/theos/theos.git "$HOME/theos"
+          brew install ldid dpkg
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cd source/LocketDualCamProbe
+          make package FINALPACKAGE=1
+
+      - name: Tải kết quả
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocketDualCamProbe
+          path: source/LocketDualCamProbe/packages/*.deb
+          if-no-files-found: error
