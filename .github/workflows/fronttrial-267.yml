@@ -1,0 +1,55 @@
+name: Build Locket 2.67 front camera trial
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - name: Tai repository
+        uses: actions/checkout@v4
+
+      - name: Giai nen source
+        run: |
+          set -euo pipefail
+          unzip -q Locket_2.67_FrontTrial_source.zip
+          test -f LocketFrontTrial/Tweak.mm
+
+      - name: Cai Theos
+        run: |
+          set -euo pipefail
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          brew install ldid dpkg
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Build tweak
+        run: |
+          set -euo pipefail
+          make -C LocketFrontTrial package FINALPACKAGE=1
+          DEB=$(find LocketFrontTrial/packages -name '*.deb' -type f | head -n 1)
+          test -n "$DEB"
+          mkdir -p deb-extracted
+          dpkg-deb -x "$DEB" deb-extracted
+          test -s deb-extracted/usr/lib/LocketFrontTrial.dylib
+
+      - name: Tao va kiem tra IPA
+        run: |
+          set -euo pipefail
+          python3 build_fronttrial_267_ipa.py
+          unzip -tq Locket_2.67_FrontTrial_unsigned.ipa
+
+      - name: Dang IPA vao Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="fronttrial-267-${{ github.run_id }}"
+          gh release create "$TAG" Locket_2.67_FrontTrial_unsigned.ipa \
+            --title "Locket 2.67 front camera trial ${{ github.run_id }}" \
+            --notes "Ban thu camera truoc dong thoi, IPA chua ky." \
+            --prerelease \
+            --target "${{ github.sha }}"
