@@ -1,4 +1,4 @@
-name: Build Locket 2.67 MultiCam toggle
+name: Build Locket 2.67 MultiCam toggle V2
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
       - name: Giai nen source
         run: |
           set -euo pipefail
-          unzip -q Locket_2.67_MultiToggle_source.zip
+          unzip -q Locket_2.67_MultiToggleV2_source.zip
           test -f LocketMultiToggle/Tweak.mm
 
       - name: Cai Theos
@@ -39,17 +39,17 @@ jobs:
       - name: Tao va kiem tra IPA
         run: |
           set -euo pipefail
-          python3 build_multitoggle_267_ipa.py
-          unzip -tq Locket_2.67_MultiToggle_unsigned.ipa
+          python3 build_multitoggle_v2_267_ipa.py
+          unzip -tq Locket_2.67_MultiToggleV2_unsigned.ipa
 
       - name: Dang IPA vao Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="multitoggle-267-${{ github.run_id }}"
-          gh release create "$TAG" Locket_2.67_MultiToggle_unsigned.ipa \
-            --title "Locket 2.67 MultiCam toggle ${{ github.run_id }}" \
+          TAG="multitoggle-v2-267-${{ github.run_id }}"
+          gh release create "$TAG" Locket_2.67_MultiToggleV2_unsigned.ipa \
+            --title "Locket 2.67 MultiCam toggle V2 ${{ github.run_id }}" \
             --notes "Ban thu mot session MultiCam va cong tac; IPA chua ky." \
             --prerelease \
             --target "${{ github.sha }}"
