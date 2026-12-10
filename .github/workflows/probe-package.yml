@@ -3,25 +3,40 @@ name: Package camera probe IPA
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   package:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Tai repository
+        uses: actions/checkout@v4
 
       - name: Giai nen bo dong goi
         run: |
+          set -euo pipefail
           mkdir -p work
           unzip -q Locket_DualCam_Probe_GitHub_package.zip -d work
+          test -f work/build_probe_ipa_github.py
 
-      - name: Tao IPA
+      - name: Tao va kiem tra IPA
         working-directory: work
-        run: python3 build_probe_ipa_github.py
+        run: |
+          set -euo pipefail
+          python3 build_probe_ipa_github.py
+          test -s Locket_DualCam_Probe_unsigned.ipa
+          unzip -tq Locket_DualCam_Probe_unsigned.ipa
 
-      - name: Tai IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: Locket-DualCam-Probe-IPA
-          path: work/Locket_DualCam_Probe_unsigned.ipa
-          retention-days: 7
+      - name: Dang IPA vao Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="camera-probe-${{ github.run_id }}"
+          gh release create "$TAG" work/Locket_DualCam_Probe_unsigned.ipa \
+            --title "Locket DualCam Probe ${{ github.run_id }}" \
+            --notes "IPA chua ky. Tai truc tiep tep .ipa tai muc Assets." \
+            --prerelease \
+            --target "${{ github.sha }}"
